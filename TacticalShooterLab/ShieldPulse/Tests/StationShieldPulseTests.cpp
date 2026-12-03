@@ -8,29 +8,31 @@
 
 namespace
 {
-struct FPulseTestRoom : FStationCombatTestRoom
-{
-	void CheckShield(FAutomationTestBase& Test, const TCHAR* Phase, bool bSuppressed, bool bShielded) const
+	struct FPulseTestRoom : FStationCombatTestRoom
 	{
-		Test.TestEqual(FString::Printf(TEXT("%s / suppression GE tag"), Phase),
-			Target->GetAbilitySystemComponent()->HasMatchingGameplayTag(TAG_Station_ShieldSuppressed), bSuppressed);
-		Test.TestEqual(FString::Printf(TEXT("%s / damage gate"), Phase), Target->IsShielded(), bShielded);
-		Test.TestEqual(FString::Printf(TEXT("%s / visible ring"), Phase), Target->ShieldRing->IsVisible(), bShielded);
-		Test.AddInfo(FString::Printf(TEXT("t=%.3f %s: suppressed=%d shield=%d ring=%d hp=%d"),
-			Target->GetElapsed(), Phase,
-			Target->GetAbilitySystemComponent()->HasMatchingGameplayTag(TAG_Station_ShieldSuppressed),
-			Target->IsShielded(), Target->ShieldRing->IsVisible(), Target->GetHP()));
-	}
-};
+		void CheckShield(FAutomationTestBase& Test, const TCHAR* Phase, bool bSuppressed, bool bShielded) const
+		{
+			Test.TestEqual(FString::Printf(TEXT("%s / suppression GE tag"), Phase),
+			               Target->GetAbilitySystemComponent()->HasMatchingGameplayTag(TAG_Station_ShieldSuppressed),
+			               bSuppressed);
+			Test.TestEqual(FString::Printf(TEXT("%s / damage gate"), Phase), Target->IsShielded(), bShielded);
+			Test.TestEqual(FString::Printf(TEXT("%s / visible ring"), Phase), Target->ShieldRing->IsVisible(),
+			               bShielded);
+			Test.AddInfo(FString::Printf(
+			    TEXT("t=%.3f %s: suppressed=%d shield=%d ring=%d hp=%d"), Target->GetElapsed(), Phase,
+			    Target->GetAbilitySystemComponent()->HasMatchingGameplayTag(TAG_Station_ShieldSuppressed),
+			    Target->IsShielded(), Target->ShieldRing->IsVisible(), Target->GetHP()));
+		}
+	};
 }
 
 IMPLEMENT_COMPLEX_AUTOMATION_TEST(FStationShieldPulseTest, "TacticalShooterLab.GAS.ShieldPulse",
-	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+                                  EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 void FStationShieldPulseTest::GetTests(TArray<FString>& Names, TArray<FString>& Commands) const
 {
-	Names = { TEXT("SwitchTargetCooldown"), TEXT("PulseEndsDuringNaturalOpening"),
-		TEXT("NaturalOpeningEndsDuringPulse"), TEXT("SameFrameHandoff"), TEXT("VariantA") };
+	Names = {TEXT("SwitchTargetCooldown"), TEXT("PulseEndsDuringNaturalOpening"), TEXT("NaturalOpeningEndsDuringPulse"),
+	         TEXT("SameFrameHandoff"), TEXT("VariantA")};
 	Commands = Names;
 }
 
@@ -45,8 +47,8 @@ bool FStationShieldPulseTest::RunTest(const FString& Case)
 		return false;
 	}
 	UAbilitySystemComponent* PlayerASC = Room.Player->GetAbilitySystemComponent();
-	TestEqual(TEXT("Pulse grant follows variant"), PlayerASC->FindAbilitySpecFromClass(
-		UStationShieldPulseAbility::StaticClass()) != nullptr, bVariantB);
+	TestEqual(TEXT("Pulse grant follows variant"),
+	          PlayerASC->FindAbilitySpecFromClass(UStationShieldPulseAbility::StaticClass()) != nullptr, bVariantB);
 	if (!bVariantB)
 	{
 		TestFalse(TEXT("A cannot cast"), Room.Player->TryActivateShieldPulse(Room.Target));
@@ -67,17 +69,17 @@ bool FStationShieldPulseTest::RunTest(const FString& Case)
 		const float BeforeRetry = Room.Player->SkillWait();
 		TestFalse(TEXT("Switching targets keeps cooldown"), Room.Player->TryActivateShieldPulse(Room.Other));
 		TestEqual(TEXT("Rejected attempt preserves remaining duration"), Room.Player->SkillWait(), BeforeRetry);
-		TestFalse(TEXT("Second drone has no suppression"), Room.Other->GetAbilitySystemComponent()
-			->HasMatchingGameplayTag(TAG_Station_ShieldSuppressed));
+		TestFalse(TEXT("Second drone has no suppression"),
+		          Room.Other->GetAbilitySystemComponent()->HasMatchingGameplayTag(TAG_Station_ShieldSuppressed));
 		AddInfo(FString::Printf(TEXT("t=%.3f second target rejected with %.3fs left on player"),
-			Room.Target->GetElapsed(), BeforeRetry));
+		                        Room.Target->GetElapsed(), BeforeRetry));
 		Room.TickTo(5.f);
 		TestFalse(TEXT("Cannot cast just before cooldown expires"), Room.Player->TryActivateShieldPulse(Room.Other));
 		Room.TickTo(5.2f);
 		TestEqual(TEXT("HUD cooldown reaches zero"), Room.Player->SkillWait(), 0.f);
 		TestTrue(TEXT("Second drone can now be targeted"), Room.Player->TryActivateShieldPulse(Room.Other));
-		TestTrue(TEXT("Only second drone receives new pulse"), Room.Other->GetAbilitySystemComponent()
-			->HasMatchingGameplayTag(TAG_Station_ShieldSuppressed));
+		TestTrue(TEXT("Only second drone receives new pulse"),
+		         Room.Other->GetAbilitySystemComponent()->HasMatchingGameplayTag(TAG_Station_ShieldSuppressed));
 		Room.CheckShield(*this, TEXT("First drone after second cast"), false, true);
 	}
 	else if (Case == TEXT("PulseEndsDuringNaturalOpening"))

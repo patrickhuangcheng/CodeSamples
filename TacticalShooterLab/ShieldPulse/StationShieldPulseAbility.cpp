@@ -48,8 +48,9 @@ UStationShieldPulseAbility::UStationShieldPulseAbility()
 }
 
 void UStationShieldPulseAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
-	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
-	const FGameplayEventData* TriggerEventData)
+                                                 const FGameplayAbilityActorInfo* ActorInfo,
+                                                 const FGameplayAbilityActivationInfo ActivationInfo,
+                                                 const FGameplayEventData* TriggerEventData)
 {
 	const auto* Target = TriggerEventData ? Cast<AShieldDrone>(TriggerEventData->Target.Get()) : nullptr;
 	if (!IsValid(Target) || !Target->CanReceiveShieldPulse() || !CommitAbility(Handle, ActorInfo, ActivationInfo))
@@ -60,8 +61,10 @@ void UStationShieldPulseAbility::ActivateAbility(const FGameplayAbilitySpecHandl
 
 	UAbilitySystemComponent* SourceASC = ActorInfo->AbilitySystemComponent.Get();
 	UAbilitySystemComponent* TargetASC = Target->GetAbilitySystemComponent();
-	const FGameplayEffectSpecHandle Spec = MakeOutgoingGameplayEffectSpec(UStationShieldSuppressionEffect::StaticClass());
-	const FActiveGameplayEffectHandle Suppression = SourceASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+	const FGameplayEffectSpecHandle Spec =
+	    MakeOutgoingGameplayEffectSpec(UStationShieldSuppressionEffect::StaticClass());
+	const FActiveGameplayEffectHandle Suppression =
+	    SourceASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
 	if (!Suppression.IsValid())
 	{
 		SourceASC->RemoveActiveGameplayEffectBySourceEffect(UStationPulseCooldownEffect::StaticClass(), SourceASC);
@@ -79,7 +82,10 @@ void UStationShieldPulseAbility::ActivateAbility(const FGameplayAbilitySpecHandl
 uint32 FStationPulseRequestData::GetRequestId(const FGameplayEventData* Event)
 {
 	const FGameplayAbilityTargetData* Data = Event ? Event->TargetData.Get(0) : nullptr;
-	if (!Data || Data->GetScriptStruct() != StaticStruct()) return 0;
+	if (!Data || Data->GetScriptStruct() != StaticStruct())
+	{
+		return 0;
+	}
 	return static_cast<const FStationPulseRequestData*>(Data)->RequestId;
 }
 
@@ -89,17 +95,21 @@ UStationPredictedShieldPulseAbility::UStationPredictedShieldPulseAbility()
 }
 
 bool UStationPredictedShieldPulseAbility::ShouldAbilityRespondToEvent(const FGameplayAbilityActorInfo* ActorInfo,
-	const FGameplayEventData* Payload) const
+                                                                      const FGameplayEventData* Payload) const
 {
 	const auto* Pawn = Cast<AStationNetPulsePawn>(ActorInfo->AvatarActor.Get());
-	if (!Pawn || !Payload || Payload->Instigator != Pawn || Payload->EventTag != TAG_Station_ShieldPulseInput
-		|| FStationPulseRequestData::GetRequestId(Payload) == 0) return false;
+	if (!Pawn || !Payload || Payload->Instigator != Pawn || Payload->EventTag != TAG_Station_ShieldPulseInput ||
+	    FStationPulseRequestData::GetRequestId(Payload) == 0)
+	{
+		return false;
+	}
 	return Pawn->CheckPulseEligibility(Cast<AShieldDrone>(Payload->Target.Get())) == EStationPulseResult::Accepted;
 }
 
 void UStationPredictedShieldPulseAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
-	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
-	const FGameplayEventData* TriggerEventData)
+                                                          const FGameplayAbilityActorInfo* ActorInfo,
+                                                          const FGameplayAbilityActivationInfo ActivationInfo,
+                                                          const FGameplayEventData* TriggerEventData)
 {
 	if (ActorInfo->IsNetAuthority())
 	{
@@ -111,13 +121,15 @@ void UStationPredictedShieldPulseAbility::ActivateAbility(const FGameplayAbility
 	if (bCommitted)
 	{
 		auto* Pawn = CastChecked<AStationNetPulsePawn>(ActorInfo->AvatarActor.Get());
-		Pawn->StartLocalPrediction(FStationPulseRequestData::GetRequestId(TriggerEventData), ActivationInfo.GetActivationPredictionKey());
+		Pawn->StartLocalPrediction(FStationPulseRequestData::GetRequestId(TriggerEventData),
+		                           ActivationInfo.GetActivationPredictionKey());
 	}
 	EndAbility(Handle, ActorInfo, ActivationInfo, false, !bCommitted);
 }
 
 void UStationPulsePredictionASC::InternalServerTryActivateAbility(FGameplayAbilitySpecHandle Handle, bool bInputPressed,
-	const FPredictionKey& PredictionKey, const FGameplayEventData* Event)
+                                                                  const FPredictionKey& PredictionKey,
+                                                                  const FGameplayEventData* Event)
 {
 	const auto* Spec = FindAbilitySpecFromHandle(Handle);
 	auto* Pawn = Cast<AStationNetPulsePawn>(GetAvatarActor());
@@ -131,15 +143,19 @@ void UStationPulsePredictionASC::InternalServerTryActivateAbility(FGameplayAbili
 	{
 		// An activation without an event would bypass ShouldAbilityRespondToEvent.
 		ClientActivateAbilityFailed(Handle, PredictionKey.Current);
-		if (RequestId) Pawn->ReportServerResult(RequestId, PredictionKey.Current, EStationPulseResult::AbilityUnavailable);
+		if (RequestId)
+		{
+			Pawn->ReportServerResult(RequestId, PredictionKey.Current, EStationPulseResult::AbilityUnavailable);
+		}
 		return;
 	}
 	const auto* Target = Cast<AShieldDrone>(Event->Target.Get());
 	EStationPulseResult Result = Pawn->CheckPulseEligibility(Target);
 	// GAS calls ShouldAbilityRespondToEvent before sending activation success, and broadcasts rejection on failure.
 	Super::InternalServerTryActivateAbility(Handle, bInputPressed, PredictionKey, Event);
-	if (Result == EStationPulseResult::Accepted && (!HasMatchingGameplayTag(TAG_Station_PulseCooldown)
-		|| !Target->GetAbilitySystemComponent()->HasMatchingGameplayTag(TAG_Station_ShieldSuppressed)))
+	if (Result == EStationPulseResult::Accepted &&
+	    (!HasMatchingGameplayTag(TAG_Station_PulseCooldown) ||
+	     !Target->GetAbilitySystemComponent()->HasMatchingGameplayTag(TAG_Station_ShieldSuppressed)))
 	{
 		Result = EStationPulseResult::AbilityUnavailable;
 	}
